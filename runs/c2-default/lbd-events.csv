@@ -1,0 +1,15 @@
+unix_ms,time,backend,event,detail
+1796033405380,18:10:05.380,127.0.0.1:8101,up,连续成功 2 次
+1796033405386,18:10:05.386,127.0.0.1:8102,up,连续成功 2 次
+1796033405395,18:10:05.395,127.0.0.1:8103,up,连续成功 2 次
+1796033759378,18:15:59.378,127.0.0.1:8102,removed,inflight=0
+1796033780383,18:16:20.383,127.0.0.1:8102,added,init=down
+1796033842384,18:17:22.384,127.0.0.1:8102,up,连续成功 2 次
+1796033861896,18:17:41.896,127.0.0.1:8103,down,"连续失败 3 次：Get ""http://127.0.0.1:8103/readyz"": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+1796033881395,18:18:01.395,127.0.0.1:8103,up,连续成功 2 次
+1796034044881,18:20:44.881,127.0.0.1:8101,down,"连续失败 3 次：Get ""http://127.0.0.1:8101/readyz"": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+1796034044884,18:20:44.884,127.0.0.1:8102,down,"连续失败 3 次：Get ""http://127.0.0.1:8102/readyz"": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+1796034044896,18:20:44.896,127.0.0.1:8103,down,"连续失败 3 次：Get ""http://127.0.0.1:8103/readyz"": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+1796034046380,18:20:46.380,127.0.0.1:8101,up,连续成功 2 次
+1796034046384,18:20:46.384,127.0.0.1:8102,up,连续成功 2 次
+1796034046397,18:20:46.397,127.0.0.1:8103,up,连续成功 2 次

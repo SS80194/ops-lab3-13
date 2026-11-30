@@ -1,0 +1,24 @@
+unix_ms,time,backend,event,detail
+1796033759378,18:15:59.378,127.0.0.1:8102,removed,inflight=0
+1796033780383,18:16:20.383,127.0.0.1:8102,added,init=down
+1796033842384,18:17:22.384,127.0.0.1:8102,up,连续成功 2 次
+1796033861896,18:17:41.896,127.0.0.1:8103,down,"连续失败 3 次：Get ""http://127.0.0.1:8103/readyz"": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+1796033881395,18:18:01.395,127.0.0.1:8103,up,连续成功 2 次
+1796034044881,18:20:44.881,127.0.0.1:8101,down,"连续失败 3 次：Get ""http://127.0.0.1:8101/readyz"": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+1796034044884,18:20:44.884,127.0.0.1:8102,down,"连续失败 3 次：Get ""http://127.0.0.1:8102/readyz"": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+1796034044896,18:20:44.896,127.0.0.1:8103,down,"连续失败 3 次：Get ""http://127.0.0.1:8103/readyz"": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+1796034046380,18:20:46.380,127.0.0.1:8101,up,连续成功 2 次
+1796034046384,18:20:46.384,127.0.0.1:8102,up,连续成功 2 次
+1796034046397,18:20:46.397,127.0.0.1:8103,up,连续成功 2 次
+1796034154372,18:22:34.372,127.0.0.1:8101,added,init=down
+1796034154376,18:22:34.376,127.0.0.1:8103,added,init=down
+1796034154379,18:22:34.379,127.0.0.1:8102,added,init=down
+1796034155374,18:22:35.374,127.0.0.1:8101,up,连续成功 2 次
+1796034155377,18:22:35.377,127.0.0.1:8103,up,连续成功 2 次
+1796034155379,18:22:35.379,127.0.0.1:8102,up,连续成功 2 次
+1796034348573,18:25:48.573,127.0.0.1:8101,down,"连续失败 1 次：Get ""http://127.0.0.1:8101/readyz"": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+1796034348577,18:25:48.577,127.0.0.1:8103,down,"连续失败 1 次：Get ""http://127.0.0.1:8103/readyz"": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+1796034348580,18:25:48.580,127.0.0.1:8102,down,"连续失败 1 次：Get ""http://127.0.0.1:8102/readyz"": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+1796034350873,18:25:50.873,127.0.0.1:8101,up,连续成功 2 次
+1796034350877,18:25:50.877,127.0.0.1:8103,up,连续成功 2 次
+1796034350880,18:25:50.880,127.0.0.1:8102,up,连续成功 2 次

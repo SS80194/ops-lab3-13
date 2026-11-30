@@ -1,0 +1,86 @@
+# HELP lb_requests_total lbd 转发完的请求数，按实例和状态码分；502 表示转发失败，503 表示没有可用的实例
+# TYPE lb_requests_total counter
+lb_requests_total{backend="127.0.0.1:8101",code="200"} 21977
+lb_requests_total{backend="127.0.0.1:8101",code="502"} 13
+lb_requests_total{backend="127.0.0.1:8102",code="200"} 15261
+lb_requests_total{backend="127.0.0.1:8102",code="502"} 20
+lb_requests_total{backend="127.0.0.1:8103",code="200"} 20264
+lb_requests_total{backend="127.0.0.1:8103",code="502"} 156
+lb_requests_total{backend="none",code="503"} 261
+# HELP lb_request_duration_seconds lbd 看到的耗时：从收到请求到转发的响应写完
+# TYPE lb_request_duration_seconds histogram
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8101",le="0.001"} 0
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8101",le="0.002"} 0
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8101",le="0.005"} 10614
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8101",le="0.01"} 20460
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8101",le="0.02"} 21771
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8101",le="0.05"} 21824
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8101",le="0.1"} 21824
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8101",le="0.2"} 21828
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8101",le="0.5"} 21852
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8101",le="1"} 21885
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8101",le="2"} 21977
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8101",le="5"} 21990
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8101",le="+Inf"} 21990
+lb_request_duration_seconds_sum{backend="127.0.0.1:8101"} 320.3107737800011
+lb_request_duration_seconds_count{backend="127.0.0.1:8101"} 21990
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8102",le="0.001"} 6
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8102",le="0.002"} 6
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8102",le="0.005"} 8034
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8102",le="0.01"} 14393
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8102",le="0.02"} 15095
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8102",le="0.05"} 15114
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8102",le="0.1"} 15116
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8102",le="0.2"} 15123
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8102",le="0.5"} 15142
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8102",le="1"} 15176
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8102",le="2"} 15269
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8102",le="5"} 15281
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8102",le="+Inf"} 15281
+lb_request_duration_seconds_sum{backend="127.0.0.1:8102"} 279.085367074001
+lb_request_duration_seconds_count{backend="127.0.0.1:8102"} 15281
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8103",le="0.001"} 0
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8103",le="0.002"} 0
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8103",le="0.005"} 10327
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8103",le="0.01"} 19102
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8103",le="0.02"} 20083
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8103",le="0.05"} 20110
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8103",le="0.1"} 20115
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8103",le="0.2"} 20120
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8103",le="0.5"} 20141
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8103",le="1"} 20174
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8103",le="2"} 20271
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8103",le="5"} 20420
+lb_request_duration_seconds_bucket{backend="127.0.0.1:8103",le="+Inf"} 20420
+lb_request_duration_seconds_sum{backend="127.0.0.1:8103"} 591.0203693279998
+lb_request_duration_seconds_count{backend="127.0.0.1:8103"} 20420
+# HELP lb_inflight_requests 正在转发给该实例的请求数
+# TYPE lb_inflight_requests gauge
+lb_inflight_requests{backend="127.0.0.1:8101"} 0
+lb_inflight_requests{backend="127.0.0.1:8102"} 0
+lb_inflight_requests{backend="127.0.0.1:8103"} 0
+# HELP lb_backend_up 健康检查的结论：1 健康，0 不健康
+# TYPE lb_backend_up gauge
+lb_backend_up{backend="127.0.0.1:8101"} 1
+lb_backend_up{backend="127.0.0.1:8102"} 1
+lb_backend_up{backend="127.0.0.1:8103"} 1
+# HELP lb_backend_eligible 能否接新请求：健康、没有排空、没有被摘除时为 1
+# TYPE lb_backend_eligible gauge
+lb_backend_eligible{backend="127.0.0.1:8101"} 1
+lb_backend_eligible{backend="127.0.0.1:8102"} 1
+lb_backend_eligible{backend="127.0.0.1:8103"} 1
+# HELP lb_no_backend_total 没有可用实例、直接返回 503 的请求数
+# TYPE lb_no_backend_total counter
+lb_no_backend_total 261
+# HELP lb_events_total 状态变化的次数，按事件分
+# TYPE lb_events_total counter
+lb_events_total{event="added"} 4
+lb_events_total{event="down"} 4
+lb_events_total{event="removed"} 1
+lb_events_total{event="up"} 8
+# HELP lb_backends 当前登记的实例数（含不健康、排空中的）
+# TYPE lb_backends gauge
+lb_backends 3
+# HELP lb_backends_eligible 当前能接新请求的实例数
+# TYPE lb_backends_eligible gauge
+lb_backends_eligible 3
