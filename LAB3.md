@@ -1,4 +1,4 @@
-# 实验 3 记录：第 <组号> 组
+# 实验 3 记录：第 13 组
 
 评分时依据本文件和 `runs/` 中的原始数据核对。本文件中的每一个数值，都须能在某个 `runs/<名字>/` 的文件中找到：表格用 `scripts/table.sh` 生成或从 `summary.md` 中复制后粘贴，其他数值注明出处（例如“`runs/b2-cpu/summary.md` 缺口表第 1 行”）。不要只贴截图。将 `<填写>` 替换为本组的内容。
 
@@ -8,21 +8,25 @@
 
 | 项 | 内容 |
 |---|---|
-| 小组 | 第 <组号> 组 |
-| 仓库地址 | <https://github.com/…> |
-| 主机 | <云厂商与规格名，例如某云的 2 vCPU 4 GB 通用型> |
-| CPU | <`lscpu` 的 Model name；vCPU 数> |
-| 内存与 swap | <`free -m` 的 total；`swapon --show` 的输出，没有 swap 就写“无”> |
-| 操作系统、内核、systemd | <`/etc/os-release` 的 PRETTY_NAME；`uname -r`；`systemctl --version` 第一行> |
-| cgroup | <`stat -fc %T /sys/fs/cgroup` 的输出；`cat /sys/fs/cgroup/cgroup.controllers` 的输出> |
-| Go、Prometheus、node_exporter | <`go version`；`tools/prometheus --version` 第一行；`tools/node_exporter --version` 第一行> |
-| 分核 | 实例：<如 1>；loadgen、lbd、scaler、Prometheus、node_exporter：<如 0> |
+| 小组 | 第 13 组 |
+| 仓库地址 | <https://github.com/SS80194/ops-lab3-13> |
+| 主机 | 华为云 ECS（KVM 虚拟化），规格 `x1.2u.2g`：2 vCPU / 2 GiB，可用区 `cn-east-3c` |
+| CPU | `General Purpose Processor`；2 vCPU（1 核 2 线程） |
+| 内存与 swap | `1771 MiB`（标称 2 GiB）；swap：无 |
+| 操作系统、内核、systemd | `Ubuntu 22.04.5 LTS`；`5.15.0-186-generic`；`systemd 249 (249.11-0ubuntu3.21)` |
+| cgroup | `cgroup2fs`；`cpuset cpu io memory hugetlb pids rdma misc` |
+| Go、Prometheus、node_exporter | `go version go1.27.3 linux/amd64`；`prometheus, version 3.13.4`；`node_exporter, version 1.12.1` |
+| 分核 | 实例：1（任务 A 单实例未限制 CPU 核，与 loadgen 共用核 0）；loadgen、lbd、scaler、Prometheus、node_exporter：0 |
 
 ## 2. 任务 A：配额，节流与 OOM
 
 ### 2.1 A1 配额算术
 
-预测（测量之前写）：配额 0.5 核、周期 100 ms 时，1 个和 2 个线程跑满，每个线程每个周期运行多久、被停多久？本机上 enrolld 的 GOMAXPROCS 会是几，为什么？<填写>
+预测（测量之前写）：配额 0.5 核、周期 100 ms 时，1 个和 2 个线程跑满，每个线程每个周期运行多久、被停多久？本机上 enrolld 的 GOMAXPROCS 会是几，为什么？
+
+- **1 个线程跑满**：配额 0.5 核对应每 100 ms 周期最多使用 50 ms CPU 时间，因此单线程每周期运行 **50 ms**、被停 **50 ms**。
+- **2 个线程同时跑满**：两个忙线程并发共享每个周期的 50 ms 配额，按均分计算各运行 **25 ms**，每个线程每周期被停 **75 ms**（`100 - 0.5 × 100 ÷ 2 = 75`）。
+- **本机 GOMAXPROCS**：会是 **2**。本机有 2 个 vCPU，Go 1.25 起 `GOMAXPROCS` 默认取物理/逻辑核数（2）、绑核数（2）与 cgroup CPU 限额向上取整（`ceil(0.5) = 1`）三者中的最小值，且主机核数大于 1 时不小于 2，因此默认为 2。
 
 两次 `-burn` 的输出：
 
@@ -40,7 +44,7 @@
 本组写的节流比例查询（与 `deploy/queries-red.txt` 一致）：
 
 ```text
-throttle_ratio      <填写>
+throttle_ratio      rate(cgroup_cpu_throttled_periods_total{job="enrolld"}[${window}]) / rate(cgroup_cpu_periods_total{job="enrolld"}[${window}])
 ```
 
 配额 100% 时测得的每请求 CPU：<填写> ms（`runs/<名字>/red.csv` 的 `cpu_ms_per_req`）；据此选定的到达率：<填写> 请求/秒，平均约 <填写> 核。
@@ -53,7 +57,13 @@ throttle_ratio      <填写>
 
 ### 2.3 A3 OOM
 
-预测（测量之前写）：`/api/report?mb=8&ms=500` 在到达率 10、20、30 时平均和最多各有几个在途请求？RSS 大约多少？在 `MemoryMax=200M` 下会在哪一个阶段被杀？<填写>
+预测（测量之前写）：`/api/report?mb=8&ms=500` 在到达率 10、20、30 时平均和最多各有几个在途请求？RSS 大约多少？在 `MemoryMax=200M` 下会在哪一个阶段被杀？
+
+- **在途请求数估算**（保持时间 `W = 0.5 s`，按 Little's Law `L = λ × W` 并计入泊松到达突发）：
+  - `10 req/s`：平均在途 **5** 个，最多约 **9～11** 个；活跃请求内存平均约 40 MB、峰值约 72～88 MB。
+  - `20 req/s`：平均在途 **10** 个，最多约 **16～20** 个；活跃请求内存平均约 80 MB、峰值约 128～160 MB。
+  - `30 req/s`：平均在途 **15** 个，最多约 **22～26** 个；活跃请求内存平均约 120 MB、峰值约 176～208 MB。
+- **GC 对 RSS 的影响与 OOM 阶段预测**：受 Go 默认 `GOGC=100` 影响，堆通常在增长至上次回收后存活数据的约 2 倍时才触发 GC，因此实际 RSS 约等于 `基线（约 15～25 MB）+ 约 2 × 活跃堆`。在 `MemoryMax=200M`、`MemorySwapMax=0` 下，`10 req/s` 阶段 RSS 约 100～140 MB 一般可存活；进入 **`20 req/s` 阶段**后，峰值在途堆叠加 2 倍 GC 余量可达 180～280 MB 以上，预计会在 **第 2 阶段（20 req/s）** 触发 OOM 被杀（最迟在第 3 阶段 30 req/s 被杀）。
 
 <粘贴三次实验的表格（`scripts/table.sh runs/<名字> ok_rps error_rate p99_ms inflight_avg report_inflight_max rss_max_mb heap_max_mb mem_current_max_mb mem_limit_mb`）>
 
