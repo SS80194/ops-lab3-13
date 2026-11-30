@@ -82,7 +82,29 @@ throttle_ratio      rate(cgroup_cpu_throttled_periods_total{job="enrolld"}[${win
 | 2 | 100 | 95.8 | 6.95 | 13.87 | 11.0533 | 2 | 1 | 0.390151 | 0 | 0 |
 | all | - | 99.6 | 6.92 | 13.73 | - | - | - | - | - | - |
 
-<待补充：50%、改法一、改法二>
+配额 50% 复现（`runs/a2-q50`）：
+
+| step | target_rps | ok_rps | p50_ms | p99_ms | server_p99_ms | gomaxprocs | cg_limit_cores | cg_cpu_cores | throttle_ratio | throttled_s_per_s |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 100 | 103.5 | 6.95 | 48.79 | 41.2688 | 2 | 0.5 | 0.433376 | 0.435714 | 0.105827 |
+| 2 | 100 | 95.8 | 6.97 | 33.91 | 37.7321 | 2 | 0.5 | 0.389544 | 0.242857 | 0.0531481 |
+| all | - | 99.6 | 6.96 | 40.48 | - | - | - | - | - | - |
+
+改法一：按 L-09 第 13 页“峰值 ÷ 0.7”提高配额（第 1 阶段实测均值 0.434 核、`0.434 ÷ 0.7 = 0.62` 核，取整为 `CPUQuota=70%`，`runs/a2-fix1-q70`）：
+
+| step | target_rps | ok_rps | p50_ms | p99_ms | server_p99_ms | gomaxprocs | cg_limit_cores | cg_cpu_cores | throttle_ratio | throttled_s_per_s |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 100 | 103.5 | 6.91 | 14.04 | 12.2722 | 2 | 0.7 | 0.432605 | 0.0214286 | 0.00435564 |
+| 2 | 100 | 95.8 | 6.92 | 13.67 | 12.9105 | 2 | 0.7 | 0.391293 | 0 | 0 |
+| all | - | 99.6 | 6.92 | 13.83 | - | - | - | - | - | - |
+
+改法二：保持配额 50%，设 `GOMAXPROCS=1` 限制同时忙的线程数不超过配额（`runs/a2-fix2-p1`）：
+
+| step | target_rps | ok_rps | p50_ms | p99_ms | server_p99_ms | gomaxprocs | cg_limit_cores | cg_cpu_cores | throttle_ratio | throttled_s_per_s |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 100 | 103.5 | 8.50 | 59.06 | 45.6 | 1 | 0.5 | 0.420889 | 0.328571 | 0.0620941 |
+| 2 | 100 | 95.8 | 8.34 | 46.29 | 36.1143 | 1 | 0.5 | 0.38449 | 0.157143 | 0.031155 |
+| all | - | 99.6 | 8.43 | 52.85 | - | - | - | - | - | - |
 
 ### 2.3 A3 OOM
 
@@ -94,15 +116,49 @@ throttle_ratio      rate(cgroup_cpu_throttled_periods_total{job="enrolld"}[${win
   - `30 req/s`：平均在途 **15** 个，最多约 **22～26** 个；活跃请求内存平均约 120 MB、峰值约 176～208 MB。
 - **GC 对 RSS 的影响与 OOM 阶段预测**：受 Go 默认 `GOGC=100` 影响，堆通常在增长至上次回收后存活数据的约 2 倍时才触发 GC，因此实际 RSS 约等于 `基线（约 15～25 MB）+ 约 2 × 活跃堆`。在 `MemoryMax=200M`、`MemorySwapMax=0` 下，`10 req/s` 阶段 RSS 约 100～140 MB 一般可存活；进入 **`20 req/s` 阶段**后，峰值在途堆叠加 2 倍 GC 余量可达 180～280 MB 以上，预计会在 **第 2 阶段（20 req/s）** 触发 OOM 被杀（最迟在第 3 阶段 30 req/s 被杀）。
 
-<粘贴三次实验的表格（`scripts/table.sh runs/<名字> ok_rps error_rate p99_ms inflight_avg report_inflight_max rss_max_mb heap_max_mb mem_current_max_mb mem_limit_mb`）>
+OOM 复现（`MemoryMax=200M`、`MemorySwapMax=0`，`runs/a3-oom`）：
+
+| step | target_rps | ok_rps | error_rate | p99_ms | inflight_avg | report_inflight_max | rss_max_mb | heap_max_mb | mem_current_max_mb | mem_limit_mb |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 10 | 9.1 | 0.0000 | 507.96 | 4.06667 | 10 | 136.859 | 113.364 | 134.934 | 200 |
+| 2 | 20 | 1.8 | 0.9091 | 505.44 | - | - | - | - | - | - |
+| all | - | 5.5 | 0.6228 | 506.35 | - | - | - | - | - | - |
+
+改法一：按到达率 20 请求/秒最坏情况提高 `MemoryMax=380M`（`runs/a3-fix1-mem380`）：
+
+| step | target_rps | ok_rps | error_rate | p99_ms | inflight_avg | report_inflight_max | rss_max_mb | heap_max_mb | mem_current_max_mb | mem_limit_mb |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 10 | 9.1 | 0.0000 | 504.96 | 4.4 | 7 | 137.914 | 105.355 | 136.738 | 380 |
+| 2 | 20 | 19.8 | 0.0000 | 504.81 | 10.4 | 20 | 290.242 | 217.499 | 290.293 | 380 |
+| all | - | 14.4 | 0.0000 | 504.85 | - | - | - | - | - | - |
+
+改法二：保持 `MemoryMax=200M`、`MemorySwapMax=0`，用 `-report-max 9` 限制并发（`runs/a3-fix2-cap9`）：
+
+| step | target_rps | ok_rps | error_rate | p99_ms | inflight_avg | report_inflight_max | rss_max_mb | heap_max_mb | mem_current_max_mb | mem_limit_mb |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 10 | 9.0 | 0.0110 | 504.96 | 4.46667 | 8 | 130.934 | 113.383 | 126.312 | 200 |
+| 2 | 20 | 14.3 | 0.2753 | 504.70 | 7.13333 | 9 | 154.262 | 137.388 | 149.328 | 200 |
+| 3 | 30 | 16.1 | 0.4815 | 504.39 | 8.6 | 9 | 153.996 | 137.416 | 149.344 | 200 |
+| all | - | 13.2 | 0.3422 | 504.70 | - | - | - | - | - | - |
 
 被杀的证据（`systemctl show -p ActiveState,Result,ExecMainStatus lab3-a` 和 `journalctl -u lab3-a` 的相关行，`dmesg` 或 `/var/log/kern.log` 中的 oom-kill 行）：
 
 ```text
-<粘贴>
+Result=oom-kill
+ExecMainStatus=9
+ActiveState=failed
+
+Nov 30 12:09:48 ecs-e0ca systemd[1]: Started /root/lab3/bin/enrolld -addr 127.0.0.1:8081 -data /root/lab3/data/a.
+Nov 30 12:09:48 ecs-e0ca enrolld[182479]: 2026/11/30 12:09:48 enrolld v1 监听 127.0.0.1:8081；GOMAXPROCS=2；cgroup /sys/fs/cgroup/system.slice/lab3-a.service；预热 0s；读：work=200000、pool=32、db-ms=2；写：sync=each
+Nov 30 12:10:13 ecs-e0ca systemd[1]: lab3-a.service: A process of this unit has been killed by the OOM killer.
+Nov 30 12:10:13 ecs-e0ca systemd[1]: lab3-a.service: Main process exited, code=killed, status=9/KILL
+Nov 30 12:10:13 ecs-e0ca systemd[1]: lab3-a.service: Failed with result 'oom-kill'.
+
+[2762171.745398] enrolld invoked oom-killer: gfp_mask=0xcc0(GFP_KERNEL), order=0, oom_score_adj=0
+[2762171.745482] oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=lab3-a.service,mems_allowed=0,oom_memcg=/system.slice/lab3-a.service,task_memcg=/system.slice/lab3-a.service,task=enrolld,pid=182479,uid=0
 ```
 
-两种改法：按最坏情况定的 limit 是 <填写>（算式：<填写>）；限制并发时 `-report-max` 取 <填写>（依据：<填写>）。
+两种改法：按最坏情况定的 limit 是 `380M`（算式：`runs/a3-oom` 阶段 1 `report_inflight_max = 10` 为均值 5 的 2 倍，按到达率 20 均值 10 推算最坏峰值 `20` 个并发；计入 `GOGC=100` 约 2 倍堆余量与约 20 MB 基线后再加 10% 余量，得 `(20 × 8 × 2 + 20) × 1.1 = 374 MB`，向上取整为 `380M`）；限制并发时 `-report-max` 取 `9`（依据：`N × 8 MB × 2（GC）+ 基线（约 25 MB）< 200 MB` 得 `N ≤ 10`，取 `9` 时 `9 × 16 + 25 = 169 MB < 200 MB`，实测 `mem_current_max_mb` 最高 `149.344 MB` 未触顶）。
 
 ## 3. 任务 B：伸缩控制环
 
