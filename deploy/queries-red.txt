@@ -19,7 +19,7 @@ gomaxprocs          max_over_time(go_gomaxprocs{job="enrolld"}[${window}])
 cg_limit_cores      max_over_time(cgroup_cpu_limit_cores{job="enrolld"}[${window}])
 # 实际用掉的核数（cpu.stat 的 usage_usec）
 cg_cpu_cores        rate(cgroup_cpu_usage_seconds_total{job="enrolld"}[${window}])
-# 任务 A2：被节流的周期占全部周期的比例（L-09 第 13 页：nr_throttled ÷ nr_periods）。把 TODO 换成你们写的 PromQL
+# 任务 A2：被节流的周期占全部周期的比例（L-09 第 13 页：nr_throttled ÷ nr_periods）
 throttle_ratio      rate(cgroup_cpu_throttled_periods_total{job="enrolld"}[${window}]) / rate(cgroup_cpu_periods_total{job="enrolld"}[${window}])
 # 每秒被停的时间（秒，按 CPU 累计）
 throttled_s_per_s   rate(cgroup_cpu_throttled_seconds_total{job="enrolld"}[${window}])
@@ -31,3 +31,15 @@ rss_max_mb          max_over_time(process_resident_memory_bytes{job="enrolld"}[$
 heap_max_mb         max_over_time(go_heap_objects_bytes{job="enrolld"}[${window}]) / 1048576
 report_inflight_max max_over_time(http_inflight_requests{job="enrolld",route="/api/report"}[${window}])
 gc_per_s            rate(go_gc_cycles_total{job="enrolld"}[${window}])
+
+# ---- 任务 D/E：手动告警与用户影响查询（不参与任务 A 的逐阶段单序列表）----
+# 以下为查询建议，未部署告警规则；保留注释以免 promsteps 把逐实例结果当成单序列。
+# 进程层：十分钟内启动时间发生变化则排查；发布也会触发，需结合 systemd/OOM 证据。
+# changes(process_start_time_seconds{job="instances"}[10m]) > 0
+# D2 留存的未比较查询返回 8101=6、8102=6、8103=7，见 runs/d2-heal/prom-restarts.json。
+# 入口层：5xx 比例（包含 backend="none" 的无后端 503）。
+# (sum(rate(lb_requests_total{job="lbd",code=~"5.."}[1m])) or vector(0)) / sum(rate(lb_requests_total{job="lbd"}[1m]))
+# 入口层：业务延迟 p99（秒）；结合本实验 0.2 秒阈值观察，不能替代客户端超时统计。
+# histogram_quantile(0.99, sum by (le) (rate(lb_request_duration_seconds_bucket{job="lbd"}[1m])))
+# 无后端速率（请求/秒）；以上错误率/延迟需有实际流量才有意义。
+# sum(rate(lb_no_backend_total{job="lbd"}[1m]))
